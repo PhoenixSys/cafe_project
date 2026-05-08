@@ -2,10 +2,33 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth import login, authenticate, logout
 from django.contrib import messages
-from django.db.models import Count, Sum
+from django.db.models import Count, Sum, Q
 from django.http import JsonResponse
+from django.views.decorators.http import require_POST
 from .models import Table, MenuItem, Order, OrderItem, Favorite
 from .forms import CustomUserCreationForm, TableForm, MenuItemForm
+import json
+
+# ---------- بررسی معتبر بودن میز در سشن ----------
+def check_table_session(request):
+    """بررسی می‌کند که table_id در سشن وجود دارد و آن میز هنوز رزرو نشده باشد.
+    در غیر این صورت سشن را پاک کرده و None برمی‌گرداند."""
+    table_id = request.session.get('table_id')
+    if not table_id:
+        return None
+    try:
+        table = Table.objects.get(pk=table_id)
+    except Table.DoesNotExist:
+        request.session.pop('table_id', None)
+        request.session.pop('table_name', None)
+        return None
+    if table.is_reserved:
+        # میز توسط سفارش دیگری رزرو شده است
+        request.session.pop('table_id', None)
+        request.session.pop('table_name', None)
+        messages.warning(request, f'میز {table.name} اکنون در حال استفاده است. لطفاً میز دیگری انتخاب کنید.')
+        return None
+    return table
 
 # ---------- بخش کاربران (بدون لاگین) ----------
 
@@ -22,7 +45,8 @@ def set_table(request, table_id):
 
 
 def menu(request):
-    if 'table_id' not in request.session:
+    table = check_table_session(request)
+    if not table:
         return redirect('table_select')
     items = MenuItem.objects.filter(is_available=True)
     categories = {}
@@ -33,16 +57,24 @@ def menu(request):
 
 
 def add_to_cart(request, item_id):
-    if 'table_id' not in request.session:
-        return JsonResponse({'error': 'ابتدا میز انتخاب کنید'}, status=400)
+    table = check_table_session(request)
+    if not table:
+        return JsonResponse({'error': 'میز شما دیگر در دسترس نیست. لطفاً میز جدید انتخاب کنید.'}, status=400)
+    try:
+        qty = int(request.GET.get('quantity', 1))
+    except ValueError:
+        qty = 1
+    if qty < 1:
+        qty = 1
     cart = request.session.get('cart', {})
-    cart[str(item_id)] = cart.get(str(item_id), 0) + 1
+    cart[str(item_id)] = cart.get(str(item_id), 0) + qty
     request.session['cart'] = cart
     return JsonResponse({'success': True, 'cart_count': sum(cart.values())})
 
 
 def cart_view(request):
-    if 'table_id' not in request.session:
+    table = check_table_session(request)
+    if not table:
         return redirect('table_select')
     cart = request.session.get('cart', {})
     items = []
@@ -63,15 +95,36 @@ def remove_from_cart(request, item_id):
     return redirect('cart')
 
 
+def update_cart(request, item_id):
+    table = check_table_session(request)
+    if not table:
+        return JsonResponse({'error': 'میز شما دیگر در دسترس نیست.'}, status=400)
+    if request.method == 'POST':
+        data = json.loads(request.body)
+        qty = int(data.get('quantity', 0))
+        cart = request.session.get('cart', {})
+        if qty > 0:
+            cart[str(item_id)] = qty
+        else:
+            cart.pop(str(item_id), None)
+        request.session['cart'] = cart
+        return JsonResponse({'success': True, 'cart': cart})
+    return JsonResponse({'error': 'متد نامعتبر'}, status=405)
+
+
 def place_order(request):
-    if 'table_id' not in request.session:
+    table = check_table_session(request)
+    if not table:
         return redirect('table_select')
     cart = request.session.get('cart', {})
     if not cart:
         messages.error(request, 'سبد خرید خالی است')
         return redirect('cart')
-    table_id = request.session['table_id']
-    table = get_object_or_404(Table, pk=table_id)
+
+    # قفل کردن میز
+    table.is_reserved = True
+    table.save()
+
     user = request.user if request.user.is_authenticated else None
     order = Order.objects.create(table=table, user=user)
     for item_id, qty in cart.items():
@@ -79,7 +132,9 @@ def place_order(request):
         OrderItem.objects.create(order=order, menu_item=item, quantity=qty, price_at_order=item.price)
     # پاک کردن سبد
     request.session['cart'] = {}
+    # آگاه‌سازی کاربر
     messages.success(request, f'سفارش شما با موفقیت ثبت شد. شماره سفارش: {order.id}')
+    # کاربر را به منو برمی‌گردانیم؛ چون میز اکنون رزرو است، check_table_session او را به انتخاب میز هدایت می‌کند
     return redirect('menu')
 
 
@@ -149,11 +204,9 @@ def is_owner(user):
 
 @user_passes_test(is_owner, login_url='/dashboard/login/')
 def dashboard_home(request):
-    # آمارهای کلی
     tables_count = Table.objects.count()
     menu_count = MenuItem.objects.count()
     pending_orders_count = Order.objects.filter(status='pending').count()
-    # آیتم‌های محبوب (بر اساس تعداد دفعات سفارش)
     popular_items = MenuItem.objects.annotate(total_ordered=Sum('orderitem__quantity')).order_by('-total_ordered')[:5]
     context = {
         'tables_count': tables_count,
@@ -266,13 +319,25 @@ def order_detail(request, pk):
 
 
 @user_passes_test(is_owner, login_url='/dashboard/login/')
+@require_POST
 def update_order_status(request, pk):
     order = get_object_or_404(Order, pk=pk)
-    if request.method == 'POST':
-        new_status = request.POST.get('status')
-        if new_status in dict(Order.STATUS_CHOICES):
-            order.status = new_status
-            order.save()
+    new_status = request.POST.get('status')
+    if new_status in dict(Order.STATUS_CHOICES):
+        old_status = order.status
+        order.status = new_status
+        order.save()
+
+        # اگر سفارش تحویل داده شد، میز مربوطه را آزاد کن (اگر سفارش فعال دیگری ندارد)
+        if new_status == 'delivered' and order.table:
+            # بررسی سفارش‌های فعال دیگر روی این میز (وضعیت‌هایی غیر از delivered)
+            active_statuses = ['pending', 'preparing', 'ready']
+            other_active = Order.objects.filter(
+                table=order.table
+            ).exclude(pk=order.pk).filter(status__in=active_statuses).exists()
+            if not other_active:
+                order.table.is_reserved = False
+                order.table.save()
     return redirect('manage_orders')
 
 
@@ -280,20 +345,3 @@ def update_order_status(request, pk):
 def analytics_view(request):
     popular = MenuItem.objects.annotate(total=Sum('orderitem__quantity')).order_by('-total')[:10]
     return render(request, 'dashboard/analytics.html', {'popular': popular})
-
-
-def update_cart(request, item_id):
-    if 'table_id' not in request.session:
-        return JsonResponse({'error': 'ابتدا میز انتخاب کنید'}, status=400)
-    if request.method == 'POST':
-        import json
-        data = json.loads(request.body)
-        qty = int(data.get('quantity', 0))
-        cart = request.session.get('cart', {})
-        if qty > 0:
-            cart[str(item_id)] = qty
-        else:
-            cart.pop(str(item_id), None)
-        request.session['cart'] = cart
-        return JsonResponse({'success': True, 'cart': cart})
-    return JsonResponse({'error': 'متد نامعتبر'}, status=405)

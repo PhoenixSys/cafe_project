@@ -1,0 +1,9 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% block content %}
+<h1>{% if form.instance.pk %}ویرایش{% else %}افزودن{% endif %} آیتم منو</h1>
+<form method="post" enctype="multipart/form-data">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="btn">ذخیره</button>
+</form>
+{% endblock %}

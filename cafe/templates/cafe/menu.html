@@ -1,0 +1,39 @@
+{% extends 'cafe/base.html' %}
+{% block title %}منو{% endblock %}
+{% block content %}
+<h1>منوی کافه</h1>
+{% for category, items in categories.items %}
+    <div class="menu-category">
+        <h2>{{ category }}</h2>
+        <div class="menu-items">
+            {% for item in items %}
+                <div class="menu-item" id="menu-item-{{ item.id }}">
+                    {% if item.image %}
+                        <img src="{{ item.image.url }}" alt="{{ item.name }}">
+                    {% else %}
+                        <div class="no-image">☕</div>
+                    {% endif %}
+                    <h4>{{ item.name }}</h4>
+                    <p class="price">{{ item.price }} تومان</p>
+
+                    <div class="quantity-control">
+                        <button class="qty-btn" onclick="changeQty({{ item.id }}, -1)">−</button>
+                        <input type="number" id="qty-{{ item.id }}" value="1" min="1" class="qty-input" onchange="updateAddButton({{ item.id }})">
+                        <button class="qty-btn" onclick="changeQty({{ item.id }}, 1)">+</button>
+                    </div>
+
+                    <button class="btn add-to-cart-btn" id="add-btn-{{ item.id }}" onclick="addToCart({{ item.id }})">
+                        ➕ افزودن ۱ عدد به سبد
+                    </button>
+
+                    {% if user.is_authenticated %}
+                        <button class="btn btn-outline" onclick="addToFav({{ item.id }})">❤️ علاقه‌مندی</button>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+{% empty %}
+    <p>آیتمی موجود نیست</p>
+{% endfor %}
+{% endblock %}

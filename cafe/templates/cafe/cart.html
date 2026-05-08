@@ -1,0 +1,38 @@
+{% extends 'cafe/base.html' %}
+{% block title %}سبد خرید{% endblock %}
+{% block content %}
+<h1>سبد خرید شما</h1>
+{% if items %}
+    <table class="cart-table">
+        <thead>
+            <tr><th>آیتم</th><th>قیمت</th><th>تعداد</th><th>جمع جزء</th><th></th></tr>
+        </thead>
+        <tbody id="cart-items">
+            {% for i in items %}
+            <tr id="cart-row-{{ i.item.id }}">
+                <td>{{ i.item.name }}</td>
+                <td class="unit-price">{{ i.item.price }}</td>
+                <td>
+                    <div class="quantity-control">
+                        <button class="qty-btn" onclick="cartChangeQty({{ i.item.id }}, -1)">−</button>
+                        <input type="number" id="cart-qty-{{ i.item.id }}" value="{{ i.quantity }}" min="0" class="qty-input" onchange="cartUpdateQty({{ i.item.id }})" data-item-id="{{ i.item.id }}">
+                        <button class="qty-btn" onclick="cartChangeQty({{ i.item.id }}, 1)">+</button>
+                    </div>
+                </td>
+                <td id="subtotal-{{ i.item.id }}">{{ i.subtotal }}</td>
+                <td>
+                    <button class="btn btn-danger" onclick="removeFromCart({{ i.item.id }})">حذف</button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <p class="total">جمع کل: <span id="total-price">{{ total }}</span> تومان</p>
+    <a href="{% url 'place_order' %}" class="btn"
+   onclick="return confirm('آیا از ثبت سفارش اطمینان دارید؟');">
+   ثبت سفارش
+</a>
+{% else %}
+    <p>سبد خرید خالی است.</p>
+{% endif %}
+{% endblock %}

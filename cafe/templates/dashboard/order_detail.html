@@ -1,0 +1,15 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% block content %}
+<h1>جزئیات سفارش #{{ order.id }}</h1>
+<p>میز: {{ order.table.name }} | تاریخ: {{ order.created_at }} | وضعیت: {{ order.get_status_display }}</p>
+<table class="data-table">
+    <tr><th>آیتم</th><th>تعداد</th><th>قیمت</th></tr>
+    {% for item in order.items.all %}
+        <tr>
+            <td>{{ item.menu_item.name }}</td>
+            <td>{{ item.quantity }}</td>
+            <td>{{ item.price_at_order }}</td>
+        </tr>
+    {% endfor %}
+</table>
+{% endblock %}

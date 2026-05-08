@@ -1,0 +1,10 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% block content %}
+<h1>ورود به داشبورد</h1>
+<form method="post">
+    {% csrf_token %}
+    <input type="text" name="username" placeholder="نام کاربری" class="form-input" required>
+    <input type="password" name="password" placeholder="رمز عبور" class="form-input" required>
+    <button type="submit" class="btn">ورود</button>
+</form>
+{% endblock %}

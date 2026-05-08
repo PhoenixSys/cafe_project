@@ -1,0 +1,15 @@
+{% extends 'cafe/base.html' %}
+{% block title %}انتخاب میز{% endblock %}
+{% block content %}
+<h1>لطفاً یک میز انتخاب کنید</h1>
+<div class="table-grid">
+    {% for table in tables %}
+        <a href="{% url 'set_table' table.id %}" class="table-card">
+            <h3>{{ table.name }}</h3>
+            <span>🪑</span>
+        </a>
+    {% empty %}
+        <p>میز خالی موجود نیست.</p>
+    {% endfor %}
+</div>
+{% endblock %}

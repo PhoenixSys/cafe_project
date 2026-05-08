@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>داشبورد صاحب کافه</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'cafe/css/style.css' %}">
+</head>
+<body>
+    <div class="dashboard-sidebar">
+        <h3>☕ داشبورد</h3>
+        <a href="{% url 'dashboard_home' %}">خانه</a>
+        <a href="{% url 'manage_tables' %}">مدیریت میزها</a>
+        <a href="{% url 'manage_menu' %}">مدیریت منو</a>
+        <a href="{% url 'manage_orders' %}">سفارشات</a>
+        <a href="{% url 'analytics' %}">آمار</a>
+        <hr>
+        <a href="/">بازگشت به سایت</a>
+        <a href="{% url 'admin:index' %}">ادمین جنگو</a>
+    </div>
+    <div class="dashboard-content">
+        {% block content %}{% endblock %}
+    </div>
+</body>
+</html>

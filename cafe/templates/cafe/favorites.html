@@ -1,0 +1,10 @@
+{% extends 'cafe/base.html' %}
+{% block title %}علاقه‌مندی‌ها{% endblock %}
+{% block content %}
+<h1>علاقه‌مندی‌های شما</h1>
+{% for fav in favorites %}
+    <div>{{ fav.menu_item.name }} <a href="{% url 'remove_favorite' fav.menu_item.id %}" class="btn btn-danger">حذف</a></div>
+{% empty %}
+    <p>موردی وجود ندارد</p>
+{% endfor %}
+{% endblock %}

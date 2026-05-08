@@ -1,0 +1,11 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% block content %}
+<h1>آیتم‌های پرطرفدار</h1>
+<ul>
+    {% for m in popular %}
+        <li>{{ m.name }} – {{ m.total }} بار سفارش داده شده</li>
+    {% empty %}
+        <li>اطلاعاتی موجود نیست</li>
+    {% endfor %}
+</ul>
+{% endblock %}

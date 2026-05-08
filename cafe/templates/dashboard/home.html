@@ -1,0 +1,15 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% block content %}
+<h1>خلاصه وضعیت</h1>
+<div class="stats">
+    <div class="stat-box">تعداد میزها: {{ tables_count }}</div>
+    <div class="stat-box">آیتم‌های منو: {{ menu_count }}</div>
+    <div class="stat-box">سفارشات در انتظار: {{ pending_orders }}</div>
+</div>
+<h3>محبوب‌ترین آیتم‌ها</h3>
+<ol>
+    {% for item in popular_items %}
+        <li>{{ item.name }} ({{ item.total_ordered }} سفارش)</li>
+    {% endfor %}
+</ol>
+{% endblock %}

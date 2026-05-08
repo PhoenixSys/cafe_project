@@ -1,0 +1,19 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% block content %}
+<h1>مدیریت منو</h1>
+<a href="{% url 'add_menu_item' %}" class="btn">➕ آیتم جدید</a>
+<table class="data-table">
+    <tr><th>نام</th><th>قیمت</th><th>موجود</th><th>عملیات</th></tr>
+    {% for item in items %}
+        <tr>
+            <td>{{ item.name }}</td>
+            <td>{{ item.price }} تومان</td>
+            <td>{% if item.is_available %}بله{% else %}خیر{% endif %}</td>
+            <td>
+                <a href="{% url 'edit_menu_item' item.pk %}" class="btn btn-outline">ویرایش</a>
+                <a href="{% url 'delete_menu_item' item.pk %}" class="btn btn-danger">حذف</a>
+            </td>
+        </tr>
+    {% endfor %}
+</table>
+{% endblock %}

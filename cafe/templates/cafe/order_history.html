@@ -1,0 +1,17 @@
+{% extends 'cafe/base.html' %}
+{% block title %}تاریخچه سفارشات{% endblock %}
+{% block content %}
+<h1>سفارشات قبلی</h1>
+{% for order in orders %}
+    <div style="background:#fff; padding:1rem; margin:1rem 0; border-radius:8px;">
+        <strong>شماره سفارش: {{ order.id }}</strong> | تاریخ: {{ order.created_at|date:"Y/m/d - H:i" }} | وضعیت: {{ order.get_status_display }}
+        <ul>
+            {% for oi in order.items.all %}
+                <li>{{ oi.menu_item.name }} ({{ oi.quantity }} عدد) - {{ oi.price_at_order }} تومان</li>
+            {% endfor %}
+        </ul>
+    </div>
+{% empty %}
+    <p>سفارشی نیست</p>
+{% endfor %}
+{% endblock %}

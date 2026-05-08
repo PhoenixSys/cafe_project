@@ -1,0 +1,10 @@
+{% extends 'cafe/base.html' %}
+{% block title %}ثبت‌نام{% endblock %}
+{% block content %}
+<h1>ایجاد حساب جدید</h1>
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="btn">ثبت‌نام</button>
+</form>
+{% endblock %}

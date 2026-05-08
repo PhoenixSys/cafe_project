@@ -1,8 +1,10 @@
+/* === فونت === */
 @font-face {
     font-family: 'Vazir';
     src: local('Vazir'), local('Vazir-Regular');
 }
 
+/* === ریست === */
 * {
     box-sizing: border-box;
     margin: 0;
@@ -15,8 +17,10 @@ body {
     color: #3e2723;
     direction: rtl;
     line-height: 1.6;
+    overflow-x: hidden;
 }
 
+/* === هدر === */
 header {
     background-color: #4e342e;
     padding: 1rem 2rem;
@@ -33,10 +37,15 @@ header a.logo {
     text-decoration: none;
 }
 
+nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.8rem;
+}
 nav a {
     color: #fff;
     text-decoration: none;
-    margin-right: 1.5rem;
     font-size: 1.1rem;
     transition: color 0.3s;
 }
@@ -44,12 +53,14 @@ nav a:hover {
     color: #ffcc80;
 }
 
+/* === کانتینر === */
 .container {
     max-width: 1000px;
     margin: 2rem auto;
     padding: 0 1rem;
 }
 
+/* === کارت‌های انتخاب میز === */
 .table-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
@@ -79,6 +90,7 @@ nav a:hover {
     margin-bottom: 0.5rem;
 }
 
+/* === دسته‌بندی‌های منو === */
 .menu-category {
     margin: 2rem 0;
 }
@@ -109,14 +121,12 @@ nav a:hover {
     align-items: center;
     text-align: center;
 }
-
 .menu-item img {
     max-width: 100%;
     border-radius: 8px;
     height: 120px;
     object-fit: cover;
 }
-
 .menu-item .no-image {
     height: 120px;
     background: #d7ccc8;
@@ -127,18 +137,16 @@ nav a:hover {
     font-size: 2rem;
     width: 100%;
 }
-
 .menu-item h4 {
     margin: 0.5rem 0;
 }
-
 .price {
     font-weight: bold;
     color: #5d4037;
     margin: 0.5rem 0;
 }
 
-/* کنترل تعداد */
+/* === کنترل تعداد === */
 .quantity-control {
     display: flex;
     align-items: center;
@@ -170,7 +178,7 @@ nav a:hover {
     font-family: inherit;
 }
 
-/* دکمه‌ها */
+/* === دکمه‌ها === */
 .btn {
     background: #6d4c41;
     color: #fff;
@@ -202,16 +210,21 @@ nav a:hover {
 .btn-danger:hover {
     background: #7f0000;
 }
-
 .add-to-cart-btn {
     margin-top: 0.5rem;
 }
 
-/* سبد خرید */
+/* === سبد خرید === */
 .cart-table {
     width: 100%;
     border-collapse: collapse;
     margin: 2rem 0;
+    overflow-x: auto;
+    display: block; /* برای اسکرول افقی جدول در موبایل */
+}
+.cart-table table {
+    width: 100%;
+    min-width: 600px;
 }
 .cart-table th, .cart-table td {
     padding: 0.8rem;
@@ -223,7 +236,7 @@ nav a:hover {
     font-weight: bold;
 }
 
-/* فرم‌ها */
+/* === فرم‌ها === */
 .form-input {
     width: 100%;
     padding: 0.7rem;
@@ -233,7 +246,7 @@ nav a:hover {
     font-family: inherit;
 }
 
-/* داشبورد */
+/* === داشبورد === */
 .dashboard-sidebar {
     background: #3e2723;
     min-height: 100vh;
@@ -244,6 +257,8 @@ nav a:hover {
     top: 0;
     right: 0;
     overflow-y: auto;
+    z-index: 100;
+    transition: transform 0.3s;
 }
 .dashboard-sidebar a {
     color: #d7ccc8;
@@ -260,6 +275,7 @@ nav a:hover {
 }
 .stats {
     display: flex;
+    flex-wrap: wrap;
     gap: 1.5rem;
     margin-bottom: 2rem;
 }
@@ -267,11 +283,12 @@ nav a:hover {
     background: #fff;
     border-radius: 8px;
     padding: 1.5rem;
-    flex: 1;
+    flex: 1 1 200px;
     text-align: center;
     box-shadow: 0 2px 6px rgba(0,0,0,0.1);
 }
 
+/* === جداول داشبورد === */
 table.data-table {
     width: 100%;
     border-collapse: collapse;
@@ -290,6 +307,7 @@ table.data-table {
     border-bottom: 1px solid #efebe9;
 }
 
+/* === پیغام‌ها === */
 .alert {
     padding: 1rem;
     border-radius: 5px;
@@ -304,10 +322,107 @@ table.data-table {
     color: #b71c1c;
 }
 
+/* === فوتر === */
 footer {
     background: #4e342e;
     color: #d7ccc8;
     text-align: center;
     padding: 1rem;
     margin-top: 3rem;
+}
+
+/* ================================ */
+/*            ریسپانسیو            */
+/* ================================ */
+@media screen and (max-width: 768px) {
+    /* هدر */
+    header {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 1rem;
+    }
+    nav {
+        margin-top: 0.5rem;
+        width: 100%;
+        justify-content: flex-start;
+    }
+    .container {
+        padding: 0 1rem;
+    }
+
+    /* کارت‌های میز */
+    .table-grid {
+        grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+        gap: 1rem;
+    }
+
+    /* آیتم‌های منو */
+    .menu-item {
+        width: 100%;
+        max-width: 280px;
+        margin: 0 auto;
+    }
+    .menu-items {
+        justify-content: center;
+    }
+
+    /* سبد خرید */
+    .cart-table {
+        display: block;
+        overflow-x: auto;
+    }
+    .cart-table table {
+        min-width: 500px;
+    }
+
+    /* داشبورد */
+    .dashboard-sidebar {
+        width: 100%;
+        height: auto;
+        position: relative;
+        min-height: auto;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-around;
+        padding: 1rem;
+    }
+    .dashboard-sidebar h3 {
+        width: 100%;
+        text-align: center;
+    }
+    .dashboard-sidebar a {
+        padding: 0.5rem;
+        margin: 0.2rem;
+    }
+    .dashboard-content {
+        margin-right: 0;
+        padding: 1rem;
+    }
+    .stats {
+        flex-direction: column;
+    }
+
+    /* تنظیمات عمومی */
+    h1 {
+        font-size: 1.5rem;
+    }
+}
+
+@media screen and (max-width: 480px) {
+    header a.logo {
+        font-size: 1.4rem;
+    }
+    nav a {
+        font-size: 0.9rem;
+    }
+    .table-card {
+        padding: 1rem;
+    }
+    .menu-item {
+        max-width: 100%;
+    }
+    .btn {
+        padding: 0.4rem 0.8rem;
+        font-size: 0.8rem;
+    }
 }

@@ -1,11 +1,15 @@
 {% extends 'cafe/base.html' %}
 {% block title %}ورود{% endblock %}
 {% block content %}
-<h1>ورود به حساب کاربری</h1>
-<form method="post">
-    {% csrf_token %}
-    <input type="text" name="username" placeholder="نام کاربری" class="form-input" required>
-    <input type="password" name="password" placeholder="رمز عبور" class="form-input" required>
-    <button type="submit" class="btn">ورود</button>
-</form>
+<div class="thanks-card" style="max-width:440px;">
+    <h1 style="margin-top:0;">ورود</h1>
+    <form method="post">
+        {% csrf_token %}
+        <label for="u">نام کاربری</label>
+        <input type="text" name="username" id="u" class="form-input" required autocomplete="username">
+        <label for="p">رمز عبور</label>
+        <input type="password" name="password" id="p" class="form-input" required autocomplete="current-password">
+        <button type="submit" class="btn btn-block" style="margin-top:0.5rem;">ورود</button>
+    </form>
+</div>
 {% endblock %}

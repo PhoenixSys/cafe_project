@@ -1,10 +1,19 @@
 {% extends 'cafe/base.html' %}
 {% block title %}علاقه‌مندی‌ها{% endblock %}
 {% block content %}
-<h1>علاقه‌مندی‌های شما</h1>
+<div class="page-hero">
+    <h1>علاقه‌مندی‌ها</h1>
+</div>
+<div class="menu-grid">
 {% for fav in favorites %}
-    <div>{{ fav.menu_item.name }} <a href="{% url 'remove_favorite' fav.menu_item.id %}" class="btn btn-danger">حذف</a></div>
+    <div class="menu-card">
+        <div class="menu-card__body">
+            <h4 style="margin:0;">{{ fav.menu_item.name }}</h4>
+            <a href="{% url 'remove_favorite' fav.menu_item.id %}" class="btn btn--sm btn--danger btn-block">حذف</a>
+        </div>
+    </div>
 {% empty %}
-    <p>موردی وجود ندارد</p>
+    <p>موردی نیست.</p>
 {% endfor %}
+</div>
 {% endblock %}

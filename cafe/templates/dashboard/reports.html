@@ -1,0 +1,118 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% load humanize static %}
+{% block page_title %}گزارش{% endblock %}
+{% block content %}
+<h1 style="margin-top:0;">گزارش و آمار</h1>
+<form method="get" class="dash-panel" style="display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-end;">
+    <div>
+        <label>از تاریخ</label>
+        {{ filter_form.date_from }}
+    </div>
+    <div>
+        <label>تا تاریخ</label>
+        {{ filter_form.date_to }}
+    </div>
+    <button type="submit" class="btn btn--sm">اعمال</button>
+    <a href="{% url 'export_payments_csv' %}?date_from={{ date_from|date:'Y-m-d' }}&date_to={{ date_to|date:'Y-m-d' }}" class="btn btn--ghost btn--sm">خروجی CSV پرداخت‌ها</a>
+    <a href="{% url 'export_orders_csv' %}?date_from={{ date_from|date:'Y-m-d' }}&date_to={{ date_to|date:'Y-m-d' }}" class="btn btn--ghost btn--sm">خروجی CSV سفارشات</a>
+    <a href="{% url 'export_report_pdf' %}?date_from={{ date_from|date:'Y-m-d' }}&date_to={{ date_to|date:'Y-m-d' }}" class="btn btn--ghost btn--sm">PDF خلاصه</a>
+</form>
+
+<div class="dash-grid" style="margin-top:1rem;">
+    <div class="stat-card">
+        <div class="stat-card__label">جمع پرداخت‌های ثبت‌شده</div>
+        <div class="stat-card__value">{{ total_payments|intcomma }}</div>
+        <small>تومان</small>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__label">جمع مبلغ سفارشات (غیر لغو)</div>
+        <div class="stat-card__value">{{ gross_order_value|intcomma }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__label">تعداد سفارش</div>
+        <div class="stat-card__value">{{ orders_count }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__label">هزینه‌ها در بازه</div>
+        <div class="stat-card__value">{{ expenses_sum|intcomma }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__label">بهای تمام‌شده تخمینی (COGS)</div>
+        <div class="stat-card__value">{{ estimated_cogs|intcomma }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__label">سود ناخالص تخمینی</div>
+        <div class="stat-card__value">{{ approx_gross_profit|intcomma }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__label">بدهی باز (مانده)</div>
+        <div class="stat-card__value">{{ open_balances|intcomma }}</div>
+    </div>
+</div>
+
+<div class="dash-panel" style="margin-top:1rem;">
+    <h2 style="margin-top:0;">روند پرداخت روزانه</h2>
+    <div class="chart-wrap">
+        <canvas id="payChart" aria-label="نمودار"></canvas>
+    </div>
+</div>
+
+<div class="dash-grid" style="margin-top:1rem;">
+    <div class="dash-panel">
+        <h2 style="margin-top:0;">سهم روش پرداخت</h2>
+        {% for m in method_split %}
+        <div class="bar-row">
+            <div class="bar-row__label"><span>{{ m.label }}</span><span>{{ m.total|intcomma }}</span></div>
+            <div class="bar-row__track">
+                {% if max_method_total %}
+                <div class="bar-row__fill" style="width:{% widthratio m.total max_method_total 100 %}%;"></div>
+                {% endif %}
+            </div>
+        </div>
+        {% empty %}
+        <p>داده‌ای نیست</p>
+        {% endfor %}
+    </div>
+    <div class="dash-panel">
+        <h2 style="margin-top:0;">پرفروش (درآمد خط)</h2>
+        <ul class="split-list">
+            {% for it in top_items %}
+            <li><span>{{ it.menu_item__name|default:"—" }}</span><span>{{ it.revenue|intcomma }} ({{ it.qty }} عدد)</span></li>
+            {% empty %}
+            <li>داده‌ای نیست</li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+
+<script src="{% static 'cafe/vendor/chart.umd.min.js' %}"></script>
+<script>
+(function(){
+  var labels = {{ chart_labels_json|safe }};
+  var values = {{ chart_values_json|safe }};
+  var ctx = document.getElementById('payChart');
+  if (!ctx || typeof Chart === 'undefined') return;
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'پرداخت (تومان)',
+        data: values,
+        borderRadius: 8,
+        backgroundColor: 'rgba(74, 55, 40, 0.55)'
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { maxRotation: 45, minRotation: 0 } },
+        y: { beginAtZero: true }
+      }
+    }
+  });
+})();
+</script>
+{% endblock %}

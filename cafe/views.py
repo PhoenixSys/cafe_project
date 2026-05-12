@@ -1,12 +1,16 @@
+from datetime import datetime
+
 from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.decorators import login_required, user_passes_test
 from django.contrib.auth import login, authenticate, logout
 from django.contrib import messages
-from django.db.models import Count, Sum, Q
+from django.db.models import Sum
 from django.http import JsonResponse
+from django.utils import timezone
 from django.views.decorators.http import require_POST
-from .models import Table, MenuItem, Order, OrderItem, Favorite
-from .forms import CustomUserCreationForm, TableForm, MenuItemForm
+from .models import Category, Expense, MenuItem, Order, OrderItem, PaymentLine, Favorite, Table
+from .forms import CustomUserCreationForm, TableForm, MenuItemForm, OrderBillingAdjustForm, PaymentLineForm
+from .views_accounting import get_open_session
 import json
 
 # ---------- بررسی معتبر بودن میز در سشن ----------
@@ -48,12 +52,15 @@ def menu(request):
     table = check_table_session(request)
     if not table:
         return redirect('table_select')
-    items = MenuItem.objects.filter(is_available=True)
-    categories = {}
-    for item in items:
-        cat = item.category.name if item.category else 'متفرقه'
-        categories.setdefault(cat, []).append(item)
-    return render(request, 'cafe/menu.html', {'categories': categories})
+    menu_sections = []
+    for cat in Category.objects.all():
+        qs = MenuItem.objects.filter(is_available=True, category=cat).order_by('sort_order', 'name')
+        if qs.exists():
+            menu_sections.append({'name': cat.name, 'items': list(qs)})
+    misc = MenuItem.objects.filter(is_available=True, category__isnull=True).order_by('sort_order', 'name')
+    if misc.exists():
+        menu_sections.append({'name': 'متفرقه', 'items': list(misc)})
+    return render(request, 'cafe/menu.html', {'menu_sections': menu_sections})
 
 
 def add_to_cart(request, item_id):
@@ -112,6 +119,7 @@ def update_cart(request, item_id):
     return JsonResponse({'error': 'متد نامعتبر'}, status=405)
 
 
+@require_POST
 def place_order(request):
     table = check_table_session(request)
     if not table:
@@ -121,21 +129,47 @@ def place_order(request):
         messages.error(request, 'سبد خرید خالی است')
         return redirect('cart')
 
-    # قفل کردن میز
     table.is_reserved = True
     table.save()
 
-    user = request.user if request.user.is_authenticated else None
-    order = Order.objects.create(table=table, user=user)
+    subtotal = 0
+    lines = []
     for item_id, qty in cart.items():
         item = get_object_or_404(MenuItem, pk=int(item_id))
+        qty = int(qty)
+        if qty < 1:
+            continue
+        subtotal += item.price * qty
+        lines.append((item, qty))
+
+    if not lines:
+        messages.error(request, 'سبد خرید معتبر نیست')
+        return redirect('cart')
+
+    user = request.user if request.user.is_authenticated else None
+    notes = (request.POST.get('customer_notes') or '')[:2000]
+    order = Order.objects.create(table=table, user=user, subtotal=subtotal, customer_notes=notes)
+    for item, qty in lines:
         OrderItem.objects.create(order=order, menu_item=item, quantity=qty, price_at_order=item.price)
-    # پاک کردن سبد
+    order.save()
+
     request.session['cart'] = {}
-    # آگاه‌سازی کاربر
-    messages.success(request, f'سفارش شما با موفقیت ثبت شد. شماره سفارش: {order.id}')
-    # کاربر را به منو برمی‌گردانیم؛ چون میز اکنون رزرو است، check_table_session او را به انتخاب میز هدایت می‌کند
-    return redirect('menu')
+    request.session['last_placed_order_id'] = order.id
+    messages.success(request, f'سفارش شما ثبت شد. شماره سفارش: {order.id}')
+    return redirect('order_thanks', pk=order.pk)
+
+
+def order_thanks(request, pk):
+    order = get_object_or_404(Order.objects.prefetch_related('items', 'items__menu_item'), pk=pk)
+    allowed = (
+        request.session.get('last_placed_order_id') == pk
+        or (request.user.is_authenticated and order.user_id == request.user.id)
+        or request.user.is_staff
+    )
+    if not allowed:
+        messages.warning(request, 'امکان نمایش این صفحه وجود ندارد.')
+        return redirect('table_select')
+    return render(request, 'cafe/order_thanks.html', {'order': order})
 
 
 # --- ورود و ثبت‌نام اختیاری ---
@@ -206,13 +240,26 @@ def is_owner(user):
 def dashboard_home(request):
     tables_count = Table.objects.count()
     menu_count = MenuItem.objects.count()
-    pending_orders_count = Order.objects.filter(status='pending').count()
+    pending_orders_count = Order.objects.filter(status='pending', cancelled=False).count()
     popular_items = MenuItem.objects.annotate(total_ordered=Sum('orderitem__quantity')).order_by('-total_ordered')[:5]
+
+    today = timezone.localdate()
+    start = timezone.make_aware(datetime.combine(today, datetime.min.time()))
+    end = timezone.make_aware(datetime.combine(today, datetime.max.time()))
+    today_payments = PaymentLine.objects.filter(created_at__range=(start, end)).aggregate(s=Sum('amount'))['s'] or 0
+    open_bills = sum(
+        o.balance_due()
+        for o in Order.objects.filter(cancelled=False, payment_status__in=[Order.PAYMENT_UNPAID, Order.PAYMENT_PARTIAL])
+    )
+    today_expenses = Expense.objects.filter(expense_date=today).aggregate(s=Sum('amount'))['s'] or 0
     context = {
         'tables_count': tables_count,
         'menu_count': menu_count,
         'pending_orders': pending_orders_count,
         'popular_items': popular_items,
+        'today_payments': today_payments,
+        'open_bills': open_bills,
+        'today_expenses': today_expenses,
     }
     return render(request, 'dashboard/home.html', context)
 
@@ -308,14 +355,26 @@ def delete_menu_item(request, pk):
 
 @user_passes_test(is_owner, login_url='/dashboard/login/')
 def manage_orders(request):
-    orders = Order.objects.all().order_by('-created_at')
+    orders = Order.objects.select_related('table', 'user').all().order_by('-created_at')
     return render(request, 'dashboard/manage_orders.html', {'orders': orders})
 
 
 @user_passes_test(is_owner, login_url='/dashboard/login/')
 def order_detail(request, pk):
-    order = get_object_or_404(Order, pk=pk)
-    return render(request, 'dashboard/order_detail.html', {'order': order})
+    order = get_object_or_404(Order.objects.prefetch_related('items', 'items__menu_item', 'payments'), pk=pk)
+    billing_form = OrderBillingAdjustForm(instance=order)
+    payment_form = PaymentLineForm()
+    open_session = get_open_session()
+    return render(
+        request,
+        'dashboard/order_detail.html',
+        {
+            'order': order,
+            'billing_form': billing_form,
+            'payment_form': payment_form,
+            'open_session': open_session,
+        },
+    )
 
 
 @user_passes_test(is_owner, login_url='/dashboard/login/')
@@ -324,13 +383,10 @@ def update_order_status(request, pk):
     order = get_object_or_404(Order, pk=pk)
     new_status = request.POST.get('status')
     if new_status in dict(Order.STATUS_CHOICES):
-        old_status = order.status
         order.status = new_status
         order.save()
 
-        # اگر سفارش تحویل داده شد، میز مربوطه را آزاد کن (اگر سفارش فعال دیگری ندارد)
         if new_status == 'delivered' and order.table:
-            # بررسی سفارش‌های فعال دیگر روی این میز (وضعیت‌هایی غیر از delivered)
             active_statuses = ['pending', 'preparing', 'ready']
             other_active = Order.objects.filter(
                 table=order.table
@@ -338,6 +394,9 @@ def update_order_status(request, pk):
             if not other_active:
                 order.table.is_reserved = False
                 order.table.save()
+    nxt = request.POST.get('next')
+    if nxt and nxt.startswith('/') and not nxt.startswith('//'):
+        return redirect(nxt)
     return redirect('manage_orders')
 
 

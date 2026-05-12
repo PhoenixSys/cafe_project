@@ -1,0 +1,23 @@
+{% extends 'cafe/base.html' %}
+{% load humanize %}
+{% block title %}سفارش ثبت شد{% endblock %}
+{% block content %}
+<div class="thanks-card">
+    <p style="margin:0 0 0.5rem;color:var(--color-muted);">سپاس از انتخاب شما</p>
+    <h1 style="margin:0 0 0.75rem;">سفارش ثبت شد</h1>
+    <p class="big-num">#{{ order.id }}</p>
+    <p style="color:var(--color-muted);margin-top:0.5rem;">مبلغ قابل پرداخت: <strong>{{ order.total|intcomma }}</strong> تومان</p>
+    {% if order.customer_notes %}
+    <p style="font-size:0.9rem;"><strong>یادداشت شما:</strong> {{ order.customer_notes }}</p>
+    {% endif %}
+    <div class="notice-box">
+        {{ site_settings.settlement_notice|default:"پس از تحویل سفارش، تسویه را در صندوق انجام دهید." }}
+    </div>
+    <div style="margin-top:1.5rem;display:flex;flex-wrap:wrap;gap:0.75rem;">
+        <a href="{% url 'table_select' %}" class="btn">انتخاب میز جدید</a>
+        {% if user.is_authenticated %}
+        <a href="{% url 'order_history' %}" class="btn btn--outline">تاریخچه سفارش‌ها</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

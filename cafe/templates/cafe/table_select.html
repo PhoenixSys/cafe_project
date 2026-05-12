@@ -1,15 +1,18 @@
 {% extends 'cafe/base.html' %}
 {% block title %}انتخاب میز{% endblock %}
 {% block content %}
-<h1>لطفاً یک میز انتخاب کنید</h1>
+<div class="page-hero">
+    <h1>یک میز انتخاب کنید</h1>
+    {% if site_settings.welcome_banner %}<p>{{ site_settings.welcome_banner }}</p>{% else %}<p>میز خود را انتخاب کنید تا منو و سبد برای شما فعال شود.</p>{% endif %}
+</div>
 <div class="table-grid">
     {% for table in tables %}
         <a href="{% url 'set_table' table.id %}" class="table-card">
             <h3>{{ table.name }}</h3>
-            <span>🪑</span>
+            <span style="font-size:1.5rem;">🪑</span>
         </a>
     {% empty %}
-        <p>میز خالی موجود نیست.</p>
+        <p>میز خالی در حال حاضر وجود ندارد. لطفاً با پذیرش هماهنگ کنید.</p>
     {% endfor %}
 </div>
 {% endblock %}

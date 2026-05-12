@@ -1,19 +1,31 @@
 {% extends 'dashboard/base_dashboard.html' %}
+{% load humanize %}
+{% block page_title %}منو{% endblock %}
 {% block content %}
-<h1>مدیریت منو</h1>
-<a href="{% url 'add_menu_item' %}" class="btn">➕ آیتم جدید</a>
+<h1 style="margin-top:0;">مدیریت منو</h1>
+<a href="{% url 'add_menu_item' %}" class="btn btn--sm" style="margin-bottom:1rem;">آیتم جدید</a>
+<div style="overflow-x:auto;">
 <table class="data-table">
-    <tr><th>نام</th><th>قیمت</th><th>موجود</th><th>عملیات</th></tr>
+    <thead>
+    <tr><th>نام</th><th>قیمت</th><th>بهای تمام‌شده</th><th>ترتیب</th><th>موجود</th><th></th></tr>
+    </thead>
+    <tbody>
     {% for item in items %}
         <tr>
             <td>{{ item.name }}</td>
-            <td>{{ item.price }} تومان</td>
-            <td>{% if item.is_available %}بله{% else %}خیر{% endif %}</td>
+            <td>{{ item.price|intcomma }}</td>
+            <td>{{ item.cost_price|intcomma }}</td>
+            <td>{{ item.sort_order }}</td>
+            <td>{% if item.is_available %}<span class="badge badge--ok">بله</span>{% else %}<span class="badge badge--muted">خیر</span>{% endif %}</td>
             <td>
-                <a href="{% url 'edit_menu_item' item.pk %}" class="btn btn-outline">ویرایش</a>
-                <a href="{% url 'delete_menu_item' item.pk %}" class="btn btn-danger">حذف</a>
+                <a href="{% url 'edit_menu_item' item.pk %}" class="btn btn--sm btn--ghost">ویرایش</a>
+                <a href="{% url 'delete_menu_item' item.pk %}" class="btn btn--sm btn--danger" onclick="return confirm('حذف شود؟');">حذف</a>
             </td>
         </tr>
+    {% empty %}
+        <tr><td colspan="6">آیتمی نیست</td></tr>
     {% endfor %}
+    </tbody>
 </table>
+</div>
 {% endblock %}

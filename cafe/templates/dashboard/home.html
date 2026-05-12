@@ -1,15 +1,47 @@
 {% extends 'dashboard/base_dashboard.html' %}
+{% load humanize %}
+{% block page_title %}خانه{% endblock %}
 {% block content %}
-<h1>خلاصه وضعیت</h1>
-<div class="stats">
-    <div class="stat-box">تعداد میزها: {{ tables_count }}</div>
-    <div class="stat-box">آیتم‌های منو: {{ menu_count }}</div>
-    <div class="stat-box">سفارشات در انتظار: {{ pending_orders }}</div>
+<h1 style="margin-top:0;font-size:1.5rem;">خلاصه امروز</h1>
+<div class="dash-grid">
+    <div class="stat-card">
+        <div class="stat-card__label">درآمد ثبت‌شده امروز (پرداخت‌ها)</div>
+        <div class="stat-card__value">{{ today_payments|intcomma }}</div>
+        <small style="color:var(--color-muted);">تومان</small>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__label">بدهی باز مشتریان</div>
+        <div class="stat-card__value">{{ open_bills|intcomma }}</div>
+        <small style="color:var(--color-muted);">تومان</small>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__label">هزینه‌های امروز</div>
+        <div class="stat-card__value">{{ today_expenses|intcomma }}</div>
+        <small style="color:var(--color-muted);">تومان</small>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__label">سفارش در انتظار</div>
+        <div class="stat-card__value">{{ pending_orders }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__label">میزها</div>
+        <div class="stat-card__value">{{ tables_count }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__label">آیتم منو</div>
+        <div class="stat-card__value">{{ menu_count }}</div>
+    </div>
 </div>
-<h3>محبوب‌ترین آیتم‌ها</h3>
-<ol>
-    {% for item in popular_items %}
-        <li>{{ item.name }} ({{ item.total_ordered }} سفارش)</li>
-    {% endfor %}
-</ol>
+
+<div class="dash-panel" style="margin-top:1.5rem;">
+    <h2 style="margin-top:0;">پرفروش‌ها</h2>
+    <ol>
+        {% for item in popular_items %}
+            <li>{{ item.name }} — {{ item.total_ordered|default:0 }} عدد</li>
+        {% empty %}
+            <li>داده‌ای نیست</li>
+        {% endfor %}
+    </ol>
+    <a href="{% url 'reports_dashboard' %}" class="btn btn--sm" style="margin-top:0.75rem;">گزارش کامل</a>
+</div>
 {% endblock %}

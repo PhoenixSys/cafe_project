@@ -1,11 +1,16 @@
 {% extends 'cafe/base.html' %}
+{% load humanize %}
 {% block title %}سبد خرید{% endblock %}
 {% block content %}
-<h1>سبد خرید شما</h1>
+<div class="page-hero">
+    <h1>سبد خرید</h1>
+    <p>قبل از ثبت، موارد را بررسی کنید. تسویه در صندوق انجام می‌شود.</p>
+</div>
 {% if items %}
-    <table class="cart-table">
+    <div class="cart-table">
+    <table>
         <thead>
-            <tr><th>آیتم</th><th>قیمت</th><th>تعداد</th><th>جمع جزء</th><th></th></tr>
+            <tr><th>آیتم</th><th>قیمت واحد</th><th>تعداد</th><th>جمع جزء</th><th></th></tr>
         </thead>
         <tbody id="cart-items">
             {% for i in items %}
@@ -14,25 +19,30 @@
                 <td class="unit-price">{{ i.item.price }}</td>
                 <td>
                     <div class="quantity-control">
-                        <button class="qty-btn" onclick="cartChangeQty({{ i.item.id }}, -1)">−</button>
-                        <input type="number" id="cart-qty-{{ i.item.id }}" value="{{ i.quantity }}" min="0" class="qty-input" onchange="cartUpdateQty({{ i.item.id }})" data-item-id="{{ i.item.id }}">
-                        <button class="qty-btn" onclick="cartChangeQty({{ i.item.id }}, 1)">+</button>
+                        <button type="button" class="qty-btn" onclick="cartChangeQty({{ i.item.id }}, -1)">−</button>
+                        <input type="number" id="cart-qty-{{ i.item.id }}" value="{{ i.quantity }}" min="0" class="qty-input" onchange="cartUpdateQty({{ i.item.id }})">
+                        <button type="button" class="qty-btn" onclick="cartChangeQty({{ i.item.id }}, 1)">+</button>
                     </div>
                 </td>
-                <td id="subtotal-{{ i.item.id }}">{{ i.subtotal }}</td>
+                <td id="subtotal-{{ i.item.id }}">{{ i.subtotal|intcomma }}</td>
                 <td>
-                    <button class="btn btn-danger" onclick="removeFromCart({{ i.item.id }})">حذف</button>
+                    <button type="button" class="btn btn--sm btn--danger" onclick="removeFromCart({{ i.item.id }})">حذف</button>
                 </td>
             </tr>
             {% endfor %}
         </tbody>
     </table>
-    <p class="total">جمع کل: <span id="total-price">{{ total }}</span> تومان</p>
-    <a href="{% url 'place_order' %}" class="btn"
-   onclick="return confirm('آیا از ثبت سفارش اطمینان دارید؟');">
-   ثبت سفارش
-</a>
+    </div>
+    <p class="total">جمع کل: <span id="total-price">{{ total|intcomma }}</span> تومان</p>
+
+    <form method="post" action="{% url 'place_order' %}" class="dash-panel" style="max-width:560px;margin-top:1.5rem;">
+        {% csrf_token %}
+        <label for="customer_notes">یادداشت برای کافه (اختیاری)</label>
+        <textarea name="customer_notes" id="customer_notes" class="form-input" rows="3" placeholder="مثلاً بدون شکر، بیرون‌بر…"></textarea>
+        <button type="submit" class="btn btn-block">ثبت سفارش</button>
+    </form>
 {% else %}
     <p>سبد خرید خالی است.</p>
+    <a href="{% url 'menu' %}" class="btn">بازگشت به منو</a>
 {% endif %}
 {% endblock %}

@@ -1,39 +1,42 @@
 {% extends 'cafe/base.html' %}
-{% block title %}منو{% endblock %}
+{% block title %}منو · {{ site_settings.site_name }}{% endblock %}
 {% block content %}
-<h1>منوی کافه</h1>
-{% for category, items in categories.items %}
-    <div class="menu-category">
-        <h2>{{ category }}</h2>
-        <div class="menu-items">
-            {% for item in items %}
-                <div class="menu-item" id="menu-item-{{ item.id }}">
-                    {% if item.image %}
-                        <img src="{{ item.image.url }}" alt="{{ item.name }}">
-                    {% else %}
-                        <div class="no-image">☕</div>
-                    {% endif %}
-                    <h4>{{ item.name }}</h4>
-                    <p class="price">{{ item.price }} تومان</p>
-
-                    <div class="quantity-control">
-                        <button class="qty-btn" onclick="changeQty({{ item.id }}, -1)">−</button>
-                        <input type="number" id="qty-{{ item.id }}" value="1" min="1" class="qty-input" onchange="updateAddButton({{ item.id }})">
-                        <button class="qty-btn" onclick="changeQty({{ item.id }}, 1)">+</button>
+<div class="page-hero">
+    <h1>منوی امروز</h1>
+    {% if site_settings.hero_subtitle %}<p>{{ site_settings.hero_subtitle }}</p>{% endif %}
+</div>
+{% for section in menu_sections %}
+    <section class="menu-section">
+        <h2 class="menu-section__title">{{ section.name }}</h2>
+        <div class="menu-grid">
+            {% for item in section.items %}
+                <article class="menu-card" id="menu-item-{{ item.id }}">
+                    <div class="menu-card__media">
+                        {% if item.image %}
+                            <img src="{{ item.image.url }}" alt="{{ item.name }}">
+                        {% else %}
+                            <div style="height:100%;display:grid;place-items:center;font-size:2.5rem;opacity:.35;">☕</div>
+                        {% endif %}
                     </div>
-
-                    <button class="btn add-to-cart-btn" id="add-btn-{{ item.id }}" onclick="addToCart({{ item.id }})">
-                        ➕ افزودن ۱ عدد به سبد
-                    </button>
-
-                    {% if user.is_authenticated %}
-                        <button class="btn btn-outline" onclick="addToFav({{ item.id }})">❤️ علاقه‌مندی</button>
-                    {% endif %}
-                </div>
+                    <div class="menu-card__body">
+                        <h4>{{ item.name }}</h4>
+                        {% if item.description %}<p style="margin:0;font-size:0.85rem;color:var(--color-muted);">{{ item.description|truncatewords:18 }}</p>{% endif %}
+                        <p class="menu-card__price">{{ item.price|floatformat:0 }} تومان</p>
+                        <div class="quantity-control">
+                            <button type="button" class="qty-btn" onclick="changeQty({{ item.id }}, -1)">−</button>
+                            <input type="number" id="qty-{{ item.id }}" value="1" min="1" class="qty-input" onchange="updateAddButton({{ item.id }})">
+                            <button type="button" class="qty-btn" onclick="changeQty({{ item.id }}, 1)">+</button>
+                        </div>
+                        <button type="button" class="btn btn-block" id="add-btn-{{ item.id }}" onclick="addToCart({{ item.id }})">افزودن به سبد</button>
+                        {% if user.is_authenticated %}
+                            <button type="button" class="btn btn--outline btn-block" onclick="addToFav({{ item.id }})">علاقه‌مندی</button>
+                        {% endif %}
+                    </div>
+                </article>
             {% endfor %}
         </div>
-    </div>
+    </section>
 {% empty %}
-    <p>آیتمی موجود نیست</p>
+    <p>آیتمی در منو موجود نیست.</p>
 {% endfor %}
 {% endblock %}

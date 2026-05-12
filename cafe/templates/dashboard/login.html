@@ -1,10 +1,16 @@
 {% extends 'dashboard/base_dashboard.html' %}
+{% block page_title %}ورود{% endblock %}
 {% block content %}
-<h1>ورود به داشبورد</h1>
-<form method="post">
-    {% csrf_token %}
-    <input type="text" name="username" placeholder="نام کاربری" class="form-input" required>
-    <input type="password" name="password" placeholder="رمز عبور" class="form-input" required>
-    <button type="submit" class="btn">ورود</button>
-</form>
+<div class="dash-panel" style="max-width:420px;margin:2rem auto;">
+    <h1 style="margin-top:0;font-size:1.35rem;">ورود به داشبورد</h1>
+    <p style="color:var(--color-muted);font-size:0.9rem;">فقط کاربران دارای دسترسی ادمین (staff).</p>
+    <form method="post">
+        {% csrf_token %}
+        <label for="id_username">نام کاربری</label>
+        <input type="text" name="username" id="id_username" class="form-input" required autocomplete="username">
+        <label for="id_password">رمز عبور</label>
+        <input type="password" name="password" id="id_password" class="form-input" required autocomplete="current-password">
+        <button type="submit" class="btn btn-block" style="margin-top:0.5rem;">ورود</button>
+    </form>
+</div>
 {% endblock %}

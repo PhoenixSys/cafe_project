@@ -1,15 +1,114 @@
 {% extends 'dashboard/base_dashboard.html' %}
+{% load humanize %}
+{% block page_title %}سفارش {{ order.id }}{% endblock %}
 {% block content %}
-<h1>جزئیات سفارش #{{ order.id }}</h1>
-<p>میز: {{ order.table.name }} | تاریخ: {{ order.created_at }} | وضعیت: {{ order.get_status_display }}</p>
-<table class="data-table">
-    <tr><th>آیتم</th><th>تعداد</th><th>قیمت</th></tr>
-    {% for item in order.items.all %}
+<h1 style="margin-top:0;">سفارش #{{ order.id }}</h1>
+<p style="color:var(--color-muted);">
+    میز: {% if order.table %}{{ order.table.name }}{% else %}—{% endif %}
+    · تاریخ: {{ order.created_at|date:"Y/m/d H:i" }}
+    · آشپزخانه: {{ order.get_status_display }}
+    {% if order.cancelled %}<span class="badge badge--warn">لغو</span>{% endif %}
+</p>
+
+<div class="dash-grid" style="margin-bottom:1rem;">
+    <div class="stat-card">
+        <div class="stat-card__label">جمع اقلام</div>
+        <div class="stat-card__value">{{ order.subtotal|intcomma }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__label">قابل پرداخت</div>
+        <div class="stat-card__value">{{ order.total|intcomma }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__label">پرداخت‌شده</div>
+        <div class="stat-card__value">{{ order.amount_paid|intcomma }}</div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-card__label">مانده</div>
+        <div class="stat-card__value">{{ order.balance_due|intcomma }}</div>
+    </div>
+</div>
+
+{% if order.customer_notes %}
+<div class="dash-panel"><strong>یادداشت مشتری:</strong> {{ order.customer_notes }}</div>
+{% endif %}
+
+<div class="dash-panel">
+    <h2 style="margin-top:0;">اقلام</h2>
+    <table class="data-table">
+        <thead><tr><th>آیتم</th><th>تعداد</th><th>قیمت واحد</th><th>جمع</th></tr></thead>
+        <tbody>
+        {% for line in order.items.all %}
         <tr>
-            <td>{{ item.menu_item.name }}</td>
-            <td>{{ item.quantity }}</td>
-            <td>{{ item.price_at_order }}</td>
+            <td>{% if line.menu_item %}{{ line.menu_item.name }}{% else %}—{% endif %}</td>
+            <td>{{ line.quantity }}</td>
+            <td>{{ line.price_at_order|intcomma }}</td>
+            <td>{% widthratio line.quantity 1 line.price_at_order as line_total %}{{ line_total|intcomma }}</td>
         </tr>
-    {% endfor %}
-</table>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<div class="dash-panel">
+    <h2 style="margin-top:0;">تنظیم مالی (صندوق)</h2>
+    <form method="post" action="{% url 'order_billing' order.pk %}">
+        {% csrf_token %}
+        <div class="form-grid">
+            {% for field in billing_form %}
+                <div>
+                    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}<small style="color:#b71c1c;">{{ field.errors }}</small>{% endif %}
+                </div>
+            {% endfor %}
+        </div>
+        <button type="submit" name="save_billing" class="btn btn--sm" style="margin-top:0.5rem;">ذخیرهٔ مالی</button>
+    </form>
+</div>
+
+<div class="dash-panel">
+    <h2 style="margin-top:0;">ثبت پرداخت</h2>
+    {% if open_session %}
+        <p style="font-size:0.88rem;color:var(--color-muted);">شیفت باز #{{ open_session.id }} — پرداخت‌ها به این شیفت لینک می‌شوند.</p>
+    {% else %}
+        <p class="badge badge--warn" style="margin-bottom:0.75rem;">هیچ شیفت صندوقی باز نیست. برای ردیابی دقیق‌تر، ابتدا از بخش صندوق شیفت را باز کنید.</p>
+    {% endif %}
+    <form method="post" action="{% url 'order_billing' order.pk %}" class="form-grid" style="align-items:end;">
+        {% csrf_token %}
+        {% for field in payment_form %}
+            <div>
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+            </div>
+        {% endfor %}
+        <button type="submit" name="add_payment" class="btn btn--sm">ثبت پرداخت</button>
+    </form>
+    <h3 style="margin-top:1.25rem;font-size:1rem;">پرداخت‌های ثبت‌شده</h3>
+    <ul class="split-list">
+        {% for p in order.payments.all %}
+        <li><span>{{ p.created_at|date:"Y/m/d H:i" }} — {{ p.get_method_display }}</span><span>{{ p.amount|intcomma }} تومان</span></li>
+        {% empty %}
+        <li>پرداختی ثبت نشده</li>
+        {% endfor %}
+    </ul>
+    {% if order.settled_at %}
+    <p style="font-size:0.88rem;color:var(--color-muted);margin-top:0.75rem;">تسویه در {{ order.settled_at|date:"Y/m/d H:i" }}{% if order.settled_by %} توسط {{ order.settled_by.username }}{% endif %}</p>
+    {% endif %}
+</div>
+
+<div class="dash-panel">
+    <h2 style="margin-top:0;">وضعیت آشپزخانه</h2>
+    <form method="post" action="{% url 'update_order_status' order.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{% url 'order_detail' order.pk %}">
+        <select name="status" class="form-input" style="max-width:220px;display:inline-block;">
+            {% for key, val in order.STATUS_CHOICES %}
+                <option value="{{ key }}" {% if order.status == key %}selected{% endif %}>{{ val }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn--sm">به‌روزرسانی</button>
+    </form>
+    <a href="{% url 'manage_orders' %}" class="btn btn--ghost btn--sm" style="margin-top:1rem;">بازگشت به لیست</a>
+</div>
 {% endblock %}

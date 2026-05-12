@@ -1,0 +1,21 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% load humanize %}
+{% block page_title %}تنظیمات سایت{% endblock %}
+{% block content %}
+<h1 style="margin-top:0;">ظاهر و اطلاعات سایت</h1>
+<p style="color:var(--color-muted);max-width:60ch;">این بخش برای مشتریان (صفحهٔ انتخاب میز، منو، فوتر) اعمال می‌شود. بدون نیاز به اینترنت پس از ذخیره روی همان سرور نمایش داده می‌شود.</p>
+<form method="post" enctype="multipart/form-data" class="dash-panel" style="max-width:720px;">
+    {% csrf_token %}
+    <div class="form-grid">
+        {% for field in form %}
+        <div style="{% if field.name == 'welcome_banner' or field.name == 'settlement_notice' %}grid-column:1/-1;{% endif %}">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.help_text %}<small style="color:var(--color-muted);">{{ field.help_text }}</small>{% endif %}
+            {% if field.errors %}<div style="color:#b71c1c;font-size:0.85rem;">{{ field.errors }}</div>{% endif %}
+        </div>
+        {% endfor %}
+    </div>
+    <button type="submit" class="btn" style="margin-top:1rem;">ذخیره</button>
+</form>
+{% endblock %}

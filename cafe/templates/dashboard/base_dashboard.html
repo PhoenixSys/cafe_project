@@ -1,26 +1,55 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>داشبورد صاحب کافه</title>
-    {% load static %}
+    <title>{% block title %}داشبورد{% endblock %} · {{ site_settings.site_name }}</title>
+    {% if site_settings.favicon %}
+    <link rel="icon" href="{{ site_settings.favicon.url }}" type="image/png">
+    {% endif %}
     <link rel="stylesheet" href="{% static 'cafe/css/style.css' %}">
 </head>
-<body>
-    <div class="dashboard-sidebar">
-        <h3>☕ داشبورد</h3>
-        <a href="{% url 'dashboard_home' %}">خانه</a>
-        <a href="{% url 'manage_tables' %}">مدیریت میزها</a>
-        <a href="{% url 'manage_menu' %}">مدیریت منو</a>
-        <a href="{% url 'manage_orders' %}">سفارشات</a>
-        <a href="{% url 'analytics' %}">آمار</a>
-        <hr>
-        <a href="/">بازگشت به سایت</a>
-        <a href="{% url 'admin:index' %}">ادمین جنگو</a>
-    </div>
-    <div class="dashboard-content">
-        {% block content %}{% endblock %}
+<body class="app-dashboard">
+    <div class="dash-layout">
+        <aside class="dash-sidebar">
+            <div class="dash-sidebar__brand">
+                <span class="dash-sidebar__icon">☕</span>
+                <div>
+                    <strong>داشبورد</strong>
+                    <small>{{ site_settings.site_name }}</small>
+                </div>
+            </div>
+            <nav class="dash-nav">
+                <a href="{% url 'dashboard_home' %}" class="dash-nav__link">خانه</a>
+                <a href="{% url 'manage_orders' %}" class="dash-nav__link">سفارشات</a>
+                <a href="{% url 'cash_register_dashboard' %}" class="dash-nav__link">صندوق</a>
+                <a href="{% url 'reports_dashboard' %}" class="dash-nav__link">گزارش و آمار</a>
+                <a href="{% url 'expense_list' %}" class="dash-nav__link">هزینه‌ها</a>
+                <a href="{% url 'manage_menu' %}" class="dash-nav__link">منو</a>
+                <a href="{% url 'manage_tables' %}" class="dash-nav__link">میزها</a>
+                <a href="{% url 'dashboard_site_settings' %}" class="dash-nav__link dash-nav__link--accent">ظاهر سایت</a>
+                <a href="{% url 'analytics' %}" class="dash-nav__link">پرفروش‌ها</a>
+            </nav>
+            <div class="dash-sidebar__footer">
+                <a href="/" class="dash-nav__link dash-nav__link--muted">مشاهده سایت</a>
+                <a href="{% url 'admin:index' %}" class="dash-nav__link dash-nav__link--muted">ادمین جنگو</a>
+            </div>
+        </aside>
+        <div class="dash-main">
+            <header class="dash-topbar">
+                <button type="button" class="dash-menu-btn" onclick="document.body.classList.toggle('dash-nav-open')" aria-label="باز کردن منو"></button>
+                <span class="dash-topbar__title">{% block page_title %}مدیریت{% endblock %}</span>
+            </header>
+            <div class="dash-content">
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="flash flash--{{ message.tags }}">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+                {% block content %}{% endblock %}
+            </div>
+        </div>
     </div>
 </body>
 </html>

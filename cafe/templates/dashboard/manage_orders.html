@@ -1,20 +1,45 @@
 {% extends 'dashboard/base_dashboard.html' %}
+{% load humanize %}
+{% block page_title %}سفارشات{% endblock %}
 {% block content %}
-<h1>سفارشات</h1>
+<h1 style="margin-top:0;">سفارشات</h1>
+<div style="overflow-x:auto;">
 <table class="data-table">
-    <tr><th>شماره</th><th>میز</th><th>کاربر</th><th>تاریخ</th><th>وضعیت</th><th>عملیات</th></tr>
+    <thead>
+    <tr>
+        <th>شماره</th>
+        <th>میز</th>
+        <th>کاربر</th>
+        <th>تاریخ</th>
+        <th>آشپزخانه</th>
+        <th>مبلغ</th>
+        <th>مالی</th>
+        <th></th>
+    </tr>
+    </thead>
+    <tbody>
     {% for order in orders %}
         <tr>
-            <td>{{ order.id }}</td>
-            <td>{{ order.table.name }}</td>
+            <td>#{{ order.id }}</td>
+            <td>{% if order.table %}{{ order.table.name }}{% else %}—{% endif %}</td>
             <td>{% if order.user %}{{ order.user.username }}{% else %}مهمان{% endif %}</td>
             <td>{{ order.created_at|date:"Y/m/d H:i" }}</td>
             <td>{{ order.get_status_display }}</td>
+            <td>{{ order.total|intcomma }}</td>
             <td>
-                <a href="{% url 'order_detail' order.pk %}" class="btn btn-outline">جزئیات</a>
-                <form method="post" action="{% url 'update_order_status' order.pk %}" style="display:inline;">
+                {% if order.payment_status == 'paid' %}
+                    <span class="badge badge--ok">تسویه</span>
+                {% elif order.payment_status == 'partial' %}
+                    <span class="badge badge--warn">جزئی</span>
+                {% else %}
+                    <span class="badge badge--muted">بدهکار</span>
+                {% endif %}
+            </td>
+            <td>
+                <a href="{% url 'order_detail' order.pk %}" class="btn btn--sm btn--ghost">جزئیات</a>
+                <form method="post" action="{% url 'update_order_status' order.pk %}" style="display:inline-block;margin-top:0.35rem;">
                     {% csrf_token %}
-                    <select name="status" class="form-input" onchange="this.form.submit()">
+                    <select name="status" class="form-input" style="margin:0;max-width:140px;padding:0.35rem;" onchange="this.form.submit()">
                         {% for key, val in order.STATUS_CHOICES %}
                             <option value="{{ key }}" {% if order.status == key %}selected{% endif %}>{{ val }}</option>
                         {% endfor %}
@@ -22,6 +47,10 @@
                 </form>
             </td>
         </tr>
+    {% empty %}
+        <tr><td colspan="8">سفارشی نیست</td></tr>
     {% endfor %}
+    </tbody>
 </table>
+</div>
 {% endblock %}

@@ -1,8 +1,13 @@
+from django.conf import settings
+from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import path, include
 
 urlpatterns = [
-    path('admin/', admin.site.urls),        # ادمین پیش‌فرض جنگو (می‌تونی بعداً محدودش کنی)
-    path('dashboard/', include('cafe.dashboard_urls')),  # داشبورد صاحب کافه
-    path('', include('cafe.urls')),         # بخش کاربران (انتخاب میز، منو، سبد خرید)
+    path('admin/', admin.site.urls),
+    path('dashboard/', include('cafe.dashboard_urls')),
+    path('', include('cafe.urls')),
 ]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

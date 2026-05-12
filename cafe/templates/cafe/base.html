@@ -1,43 +1,76 @@
+{% load static %}
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="fa" dir="rtl" style="
+  --color-primary: {{ site_settings.primary_color }};
+  --color-secondary: {{ site_settings.secondary_color }};
+  --color-accent: {{ site_settings.accent_color }};
+  --color-surface: {{ site_settings.surface_color }};
+">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}کافه کلاسیک{% endblock %}</title>
-    {% load static %}
+    <title>{% block title %}{{ site_settings.site_name }}{% endblock %}</title>
+    {% if site_settings.favicon %}
+    <link rel="icon" href="{{ site_settings.favicon.url }}" type="image/png">
+    {% endif %}
     <link rel="stylesheet" href="{% static 'cafe/css/style.css' %}">
 </head>
-<body>
-    <header>
-        <a href="/" class="logo">☕ کافه آبان</a>
-        <nav>
-            {% if request.session.table_id %}
-                <span>میز: {{ request.session.table_name }}</span>
-                <a href="{% url 'menu' %}">منو</a>
-                <a href="{% url 'cart' %}">سبد خرید</a>
-            {% endif %}
-            {% if user.is_authenticated %}
-                <a href="{% url 'favorites' %}">علاقه‌مندی‌ها</a>
-                <a href="{% url 'order_history' %}">تاریخچه سفارشات</a>
-                <a href="{% url 'logout' %}">خروج ({{ user.username }})</a>
-            {% else %}
-                <a href="{% url 'login' %}">ورود</a>
-                <a href="{% url 'register' %}">ثبت‌نام</a>
-            {% endif %}
-        </nav>
+<body class="app-public">
+    <div class="bg-mesh" aria-hidden="true"></div>
+    <header class="site-header">
+        <div class="site-header__inner">
+            <a href="/" class="brand">
+                {% if site_settings.logo %}
+                <img src="{{ site_settings.logo.url }}" alt="" class="brand__logo">
+                {% else %}
+                <span class="brand__icon" aria-hidden="true">☕</span>
+                {% endif %}
+                <span class="brand__text">
+                    <strong>{{ site_settings.site_name }}</strong>
+                    {% if site_settings.tagline %}<small>{{ site_settings.tagline }}</small>{% endif %}
+                </span>
+            </a>
+            <button type="button" class="nav-toggle" aria-label="منو" onclick="document.body.classList.toggle('nav-open')"></button>
+            <nav class="site-nav">
+                {% if request.session.table_id %}
+                    <span class="nav-pill">میز {{ request.session.table_name }}</span>
+                    <a href="{% url 'menu' %}">منو</a>
+                    <a href="{% url 'cart' %}">سبد</a>
+                {% endif %}
+                {% if user.is_authenticated %}
+                    <a href="{% url 'favorites' %}">علاقه‌مندی</a>
+                    <a href="{% url 'order_history' %}">تاریخچه</a>
+                    <a href="{% url 'logout' %}" class="nav-muted">خروج</a>
+                {% else %}
+                    <a href="{% url 'login' %}">ورود</a>
+                    <a href="{% url 'register' %}" class="btn btn--sm btn--ghost">ثبت‌نام</a>
+                {% endif %}
+            </nav>
+        </div>
     </header>
 
-    <div class="container">
-        {% if messages %}
-            {% for message in messages %}
-                <div class="alert alert-{{ message.tags }}">{{ message }}</div>
-            {% endfor %}
-        {% endif %}
-        {% block content %}{% endblock %}
-    </div>
+    <main class="main-wrap">
+        <div class="container">
+            <div id="toast-root" class="toast-root" aria-live="polite"></div>
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="flash flash--{{ message.tags }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+            {% block content %}{% endblock %}
+        </div>
+    </main>
 
-    <footer>
-        <p> کافه آبان – طعم اصالت</p>
+    <footer class="site-footer">
+        <div class="container site-footer__inner">
+            <p>{{ site_settings.footer_text|default:site_settings.site_name }}</p>
+            {% if site_settings.address_line or site_settings.phone_display %}
+            <p class="site-footer__meta">
+                {% if site_settings.phone_display %}<span>{{ site_settings.phone_display }}</span>{% endif %}
+                {% if site_settings.address_line %}<span>{{ site_settings.address_line }}</span>{% endif %}
+            </p>
+            {% endif %}
+        </div>
     </footer>
 
     <script src="{% static 'cafe/js/main.js' %}"></script>

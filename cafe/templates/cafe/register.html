@@ -1,10 +1,12 @@
 {% extends 'cafe/base.html' %}
 {% block title %}ثبت‌نام{% endblock %}
 {% block content %}
-<h1>ایجاد حساب جدید</h1>
-<form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit" class="btn">ثبت‌نام</button>
-</form>
+<div class="thanks-card" style="max-width:480px;">
+    <h1 style="margin-top:0;">حساب جدید</h1>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn btn-block" style="margin-top:0.75rem;">ثبت‌نام</button>
+    </form>
+</div>
 {% endblock %}

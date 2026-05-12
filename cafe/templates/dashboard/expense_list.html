@@ -1,0 +1,55 @@
+{% extends 'dashboard/base_dashboard.html' %}
+{% load humanize %}
+{% block page_title %}هزینه‌ها{% endblock %}
+{% block content %}
+<h1 style="margin-top:0;">هزینه‌ها</h1>
+<div class="dash-grid">
+    <div class="dash-panel">
+        <h2 style="margin-top:0;">ثبت هزینه</h2>
+        <form method="post" action="{% url 'expense_add' %}" enctype="multipart/form-data">
+            {% csrf_token %}
+            {% for field in form %}
+            <div>
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+            </div>
+            {% endfor %}
+            <button type="submit" class="btn btn--sm" style="margin-top:0.75rem;">ثبت</button>
+        </form>
+    </div>
+    <div class="dash-panel">
+        <h2 style="margin-top:0;">دسته هزینه جدید</h2>
+        <form method="post" action="{% url 'expense_category_add' %}">
+            {% csrf_token %}
+            {{ cat_form }}
+            <button type="submit" class="btn btn--sm" style="margin-top:0.75rem;">افزودن دسته</button>
+        </form>
+        <p style="font-size:0.85rem;color:var(--color-muted);margin-top:1rem;">دسته‌ها: {% for c in categories %}{{ c.name }}{% if not forloop.last %}، {% endif %}{% empty %}—{% endfor %}</p>
+    </div>
+</div>
+
+<div class="dash-panel">
+    <h2 style="margin-top:0;">آخرین رکوردها</h2>
+    <table class="data-table">
+        <thead><tr><th>تاریخ</th><th>عنوان</th><th>دسته</th><th>مبلغ</th><th></th></tr></thead>
+        <tbody>
+        {% for e in expenses %}
+        <tr>
+            <td>{{ e.expense_date|date:"Y/m/d" }}</td>
+            <td>{{ e.title }}</td>
+            <td>{% if e.category %}{{ e.category.name }}{% else %}—{% endif %}</td>
+            <td>{{ e.amount|intcomma }}</td>
+            <td>
+                <form method="post" action="{% url 'expense_delete' e.pk %}" onsubmit="return confirm('حذف شود؟');">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn--sm btn--danger">حذف</button>
+                </form>
+            </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5">هزینه‌ای نیست</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

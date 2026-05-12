@@ -14,7 +14,8 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
-    'cafe',                     # اپ کافه
+    'django.contrib.humanize',
+    'cafe',
 ]
 
 MIDDLEWARE = [
@@ -40,6 +41,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'cafe.context_processors.site_branding',
             ],
         },
     },
@@ -62,10 +64,15 @@ USE_I18N = True
 USE_TZ = True
 
 STATIC_URL = '/static/'
-STATICFILES_DIRS = [BASE_DIR / 'cafe' / 'static']  # مسیر فایل‌های استاتیک
+STATICFILES_DIRS = [BASE_DIR / 'cafe' / 'static']
 
-LOGIN_URL = '/dashboard/login/'
-LOGIN_REDIRECT_URL = '/dashboard/'
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
+
+LOGIN_URL = '/login/'
+LOGIN_REDIRECT_URL = '/menu/'
 LOGOUT_REDIRECT_URL = '/'
+
+DASHBOARD_LOGIN_URL = '/dashboard/login/'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
